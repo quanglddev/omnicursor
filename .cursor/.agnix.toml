@@ -1,0 +1,6 @@
+tools = ["cursor"]
+
+[tool_versions]
+cursor = "1.0"
+
+[spec_revisions]

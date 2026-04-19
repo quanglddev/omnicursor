@@ -1,0 +1,124 @@
+---
+description: Generate or update repo deepwiki as Markdown under deepwiki/, including dynamic INDEX.md. Trigger on /deepwiki, /deepwiki:init, /deepwiki:index, /deepwiki:update, or any request for a repo wiki/knowledge base.
+globs:
+alwaysApply: false
+---
+
+# Deepwiki Generator
+
+Create or update Markdown deepwiki for the repo. All output under `deepwiki/`.
+
+Templates: [templates.md](mdc:.cursor/deepwiki/templates.md)
+Examples: [examples.md](mdc:.cursor/deepwiki/examples.md)
+
+## Language
+
+First run (no `deepwiki/`): ask A) English B) Chinese C) Other. Default English if skipped.
+Updates: keep existing language; infer from pages if unclear. Never re-ask.
+
+## Commands
+
+`/deepwiki` (or "generate deepwiki") → detect first-run vs update, run full flow.
+
+## Required output
+
+- `deepwiki/INDEX.md` — landing page + dynamic section links.
+- `deepwiki/assets/` — local images, rendered diagrams.
+- `deepwiki/GENERATION.md` — commit hash, branch, local timestamp. Link from INDEX under "Generation Metadata".
+
+## Recommended pages
+
+`overview.md`, `architecture.md`, `dependencies.md`, `data-flow.md`, `glossary.md`, `modules/<module>.md`. Add `configuration.md`, `testing.md`, `troubleshooting.md`, `security.md`, `telemetry.md`, `workflow.md`, `case-format.md`, `evaluation-schema.md`, `operations.md` when repo material justifies.
+
+## Workflow
+
+1. **Confirm language** (rules above).
+2. **Scan repo**: primary languages, entry points, build tools, top-level modules, README, configs, API specs.
+3. **Draft**: concise, factual, link to code paths. Short sections + bullets > prose. Include "How to navigate" and "Where to start".
+4. **Write/update pages**: first run → create recommended pages; subsequent → preserve existing headings, append deltas.
+5. **Render images/diagrams**: copy local images into `deepwiki/assets/` with deterministic filenames (stable for same source + ref order); preserve mermaid blocks inline; keep alt text/captions. If unresolvable, emit missing-asset note with source page + referenced path.
+6. **Regenerate INDEX**: summarize repo, link every generated page, group dynamically from repo structure, omit empty sections, deterministic ordering.
+
+## Page rules
+
+- Follow template structure. End every page with `## Source References` listing paths as bullets (≥8 when available).
+- For updates, append:
+  ```markdown
+  ## Update Notes
+  - YYYY-MM-DD: Short summary of what changed and why.
+  ```
+- Missing evidence → inline `TODO` note, not silent skip.
+
+## Depth (default)
+
+- ≥6 H2 headers per page; don't collapse topics.
+- ≥8 substantive bullets across core sections.
+- ≥2 tables per page when sources exist (params, inputs/outputs, config).
+- ≥2 concrete examples/snippets per page when sources exist.
+- Split oversized modules into sub-pages (e.g. `cases/`, `util/`).
+
+## Snippet quality
+
+Info-dense only. Prefer: real params + defaults, conditional branches/flags, data structures/schema, error handling, I/O paths + artifact names. Replace trivial snippets with extracted tables (params/env/outputs).
+
+## Diagrams
+
+- ≥1 mermaid diagram per page with a Diagrams section; if none obvious, insert placeholder + `TODO`.
+- Prefer mermaid over images unless image already present.
+- Preserve mermaid blocks in Markdown verbatim.
+
+## Inputs/Outputs section
+
+Use a single table; put any summary data inside it rather than duplicating as bullets above or below. Add a one-line intro above the table only when it frames the table.
+
+| Type | Name | Location | Description |
+| --- | --- | --- | --- |
+| Input | … | … | … |
+| Output | … | … | … |
+
+## Redundancy
+
+If a table covers a section (params/interfaces/config/IO), drop overlapping bullets. Short intro sentence only to frame the table.
+
+## Dynamic INDEX
+
+- Derive sections from detected structure + generated pages.
+- Omit empty sections; no placeholders.
+- Deterministic ordering across runs.
+- Every generated page appears in INDEX.
+
+### INDEX skeleton
+
+```markdown
+# Deepwiki Index
+
+## Summary
+- Purpose:
+- Tech stack:
+- Entry points:
+- Where to start:
+- How to navigate:
+
+## Start Here
+- [Overview](overview.md)
+- [Architecture](architecture.md)
+
+## Guides
+- [Dependencies](dependencies.md)
+- [Data Flow](data-flow.md)
+
+## Modules
+- [Module A](modules/module-a.md)
+
+## Glossary
+- [Glossary](glossary.md)
+
+## Generation Metadata
+- [GENERATION.md](GENERATION.md)
+```
+
+## Update rules
+
+- Links relative to `deepwiki/`.
+- Preserve user-added sections; when unsure, append an "Update" subsection instead of editing in place.
+- Stable filenames; add new module pages only for newly discovered modules.

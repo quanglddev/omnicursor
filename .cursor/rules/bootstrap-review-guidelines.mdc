@@ -1,0 +1,118 @@
+---
+description: Bootstrap version-specific code review guidelines for any project. Scans the codebase, profiles every technology, researches pitfalls per pinned version, then writes a `review_guidelines/` directory with per-technology checklists, an index, and a ready-to-use review session prompt. Trigger on requests like "bootstrap review guidelines", "generate review checklists", or "set up code review standards".
+globs:
+alwaysApply: false
+---
+
+# Bootstrap Review Guidelines
+
+Generate project-specific review checklists. Scan repo, research per-technology pitfalls, output a `review_guidelines/` directory ready for reuse.
+
+Philosophy: [review-philosophy.md](mdc:.cursor/bootstrap-review-guidelines/review-philosophy.md)
+Templates: [templates.md](mdc:.cursor/bootstrap-review-guidelines/templates.md)
+Subagent prompts: [prompts.md](mdc:.cursor/bootstrap-review-guidelines/prompts.md)
+
+## Directives
+
+Parse the user's message:
+
+- `FOCUS: <techs>` - deep research for named technologies; brief coverage for the rest.
+- `IGNORE: <areas>` - exclude named areas entirely.
+- `INSTRUCTIONS: <text>` - apply as a constraint through every phase.
+
+Default project path is the current working directory; ask once when ambiguous.
+
+## Phase 1 - Internalize Philosophy
+
+Read `review-philosophy.md` and adopt its six principles. Cut any guideline that fails to help catch a real bug, prevent a security hole, or maintain consistency. Advance only after adoption.
+
+## Phase 2 - Project Discovery
+
+### 2.1 Scan configs
+
+Glob and read configs to identify technologies and pinned versions.
+
+| Ecosystem | Patterns |
+|-----------|----------|
+| JS/TS | `package.json`, `*-lock.*`, `tsconfig.json`, `jsconfig.json` |
+| Python | `setup.py`, `pyproject.toml`, `requirements*.txt` |
+| .NET | `*.csproj`, `*.fsproj`, `Directory.Build.props`, `global.json` |
+| Rust | `Cargo.toml`, `rust-toolchain.toml` |
+| Go | `go.mod`, `go.sum` |
+| Ruby | `Gemfile`, `Gemfile.lock` |
+| JVM | `pom.xml`, `build.gradle`, `build.gradle.kts` |
+| Containers | `Dockerfile`, `docker-compose.yml` |
+| Linters | `.eslintrc*`, `eslint.config.*`, `biome.json`, `ruff.toml`, `.rubocop.yml`, `rustfmt.toml` |
+| Build/framework | `next.config.*`, `nuxt.config.*`, `vite.config.*`, `webpack.config.*` |
+| CSS / CI / IaC / Docs | `tailwind.config.*`, `.github/workflows/*`, `.gitlab-ci.yml`, `Jenkinsfile`, `terraform/*.tf`, `pulumi/*`, `cdk.json`, `README.md`, `docs/`, `ADR/` |
+
+### 2.2 Sample source
+
+Read 5-10 representative files in priority order: entry points (`main.*`, `index.*`, `Program.*`, `app.*`), core domain logic, tests, API endpoints, configuration.
+
+### 2.3 Inventory
+
+Track in a todo list with columns `Category | Technology | Version | Role`. Cover languages, frameworks, ORMs, state management, CSS, testing, linting, CI, containers, IaC, API protocols, auth, observability. Skip ignored categories; mark focused technologies for deep research.
+
+## Phase 3 - Parallel Research
+
+Launch one general-purpose subagent per technology with the research prompt from `prompts.md` (Phase 3.2 section), placeholders filled.
+
+| Count | Strategy |
+|-------|----------|
+| ≤ 6 | One parallel batch |
+| 7-12 | Batch of 6, then remainder |
+| 13+ | Sequential batches of 6 |
+
+After all subagents complete, read outputs. Where any returned thin results (fewer than 4 items), supplement via web search or by fetching the official docs.
+
+## Phase 4 - Generate Guidelines
+
+Run `mkdir -p review_guidelines`. For each technology, write `review_guidelines/{technology_name}.md` from the Per-Technology Guideline template in `templates.md`. Write `review_guidelines/_index.md` from the Index File template.
+
+Quality gate before writing each file:
+
+| Rule | Pass criterion |
+|------|---------------|
+| Max 40 lines | Cut anything generic that pushes beyond 40. |
+| Concrete advice | Every bullet names an API, config key, pattern, or error a reviewer can grep the diff for. |
+| Version-cited | A guideline scoped to one version states the version. |
+| No cross-file duplication | Shared concerns live in the more specific file only. |
+
+## Phase 5 - Review Session Prompt
+
+Write `review_guidelines/_review_prompt.md` from the Review Session Prompt template in `templates.md`. The prompt must:
+
+1. Load every `review_guidelines/*.md` file as context.
+2. Accept inputs `{target_branch}`, `{source_branch}`, `{description}`.
+3. Enforce the Phase 1 philosophy.
+4. Output Summary, Risk Assessment, categorized Findings, Verdict.
+5. Cap blocking + important findings at 6 combined.
+6. Apply LLM-specific scrutiny per the matching guideline sections.
+
+## Phase 6 - Self-Validation
+
+Mandatory. Launch the validator prompts from `prompts.md` (Phase 6 section) in parallel as general-purpose subagents. Run validators 1 and 2 always; run validator 3 only when FOCUS directives were given.
+
+Then apply every fix, re-verify the 40-line cap, and split overflow into `{technology_name}_extended.md`.
+
+## Output
+
+Report to the user:
+
+1. **Directory**: path to `review_guidelines/` and file count.
+2. **Technologies covered**: names with version numbers.
+3. **Validation**: checks run, issues found and fixed, final pass rate.
+4. **Usage**: paste `review_guidelines/_review_prompt.md` into a fresh session and supply branch names.
+
+## Guardrails
+
+- Trace every guideline to researched sources or verified project patterns; state uncertainty rather than guess.
+- Run Phase 6 with at least two validators every time.
+- Focused technologies receive deep research; ignored areas produce no files.
+- Cap each file at 40 lines; split overflow into `{tech}_extended.md`.
+- Use a concrete API, config key, or pattern name in place of generic advice.
+- Replace existing files in place under stable filenames; skip numbered or date-suffixed copies.
+- Reference config keys by name; omit credentials, tokens, and connection strings.
+- Announce counts at each phase boundary.
+- Re-running on the same project produces the same structure with refreshed content.
